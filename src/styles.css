@@ -442,6 +442,17 @@ button:active {
 }
 
 
+/* O HTML da abertura vem do SSR: mantém as animações pausadas até a hidratação
+   para impedir que a sequência seja executada uma vez no servidor e outra no cliente. */
+.malu-intro:not(.is-playing),
+.malu-intro:not(.is-playing) * {
+  animation-play-state: paused !important;
+}
+.malu-intro.is-playing,
+.malu-intro.is-playing * {
+  animation-play-state: running !important;
+}
+
 /* MALU — abertura comemorativa */
 .malu-intro {
   position: fixed;
