@@ -867,8 +867,9 @@ function useImportedLayout() {
       )
     );
     const revealItems = Array.from(revealTargets);
+    let revealObserver: IntersectionObserver | null = null;
     if ("IntersectionObserver" in window) {
-      const revealObserver = new IntersectionObserver((entries, observer) => {
+      revealObserver = new IntersectionObserver((entries, observer) => {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
           entry.target.classList.add("is-in");
@@ -877,16 +878,21 @@ function useImportedLayout() {
       }, { threshold: 0.12, rootMargin: "0px 0px -45px 0px" });
       let animatedIndex = 0;
       revealItems.forEach((item) => {
+        // Elementos já visíveis na primeira pintura não devem ser escondidos
+        // depois do carregamento: isso causava o efeito de aparecer/sumir/aparecer.
+        const rect = item.getBoundingClientRect();
+        const alreadyVisible = rect.bottom > 0 && rect.top < window.innerHeight;
+        if (alreadyVisible || item.classList.contains("is-in")) {
+          item.classList.add("reveal", "is-in");
+          return;
+        }
         item.classList.add("reveal");
-        // Preserve itens já revelados no HTML: removê-los causava um flash
-        // antes de o IntersectionObserver adicioná-los novamente.
-        if (item.classList.contains("is-in")) return;
         item.style.transitionDelay = `${(animatedIndex % 4) * 85}ms`;
         animatedIndex += 1;
-        revealObserver.observe(item);
+        revealObserver?.observe(item);
       });
     } else {
-      revealItems.forEach((item) => item.classList.add("is-in"));
+      revealItems.forEach((item) => item.classList.add("reveal", "is-in"));
     }
     const scrollingAreas = Array.from(document.querySelectorAll<HTMLElement>("[data-site-import-scroll-root]"));
     const scrollTop = () =>
@@ -988,6 +994,7 @@ function useImportedLayout() {
     window.addEventListener("resize", resizeSummaries);
     document.addEventListener("scroll", handleScroll, { passive: true, capture: true });
     return () => {
+      revealObserver?.disconnect();
       cancelAnimationFrame(parallaxFrame);
       syncScrollHeaders(true);
       document.removeEventListener("load", handleScroll, true);
