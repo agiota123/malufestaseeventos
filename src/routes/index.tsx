@@ -244,11 +244,17 @@ function Index() {
   const [eventType, setEventType] = useState("");
   const [ready, setReady] = useState(false);
   const [introVisible, setIntroVisible] = useState(true);
+  const [introStarted, setIntroStarted] = useState(false);
+  // A abertura é renderizada no HTML do servidor, mas só inicia as animações
+  // depois da hidratação para evitar que o navegador execute a sequência duas vezes.
   useEffect(() => {
-    if (!introVisible) return;
+    setIntroStarted(true);
+  }, []);
+  useEffect(() => {
+    if (!introVisible || !introStarted) return;
     const timer = window.setTimeout(() => setIntroVisible(false), 3000);
     return () => window.clearTimeout(timer);
-  }, [introVisible]);
+  }, [introVisible, introStarted]);
 
   // Trava a página durante a abertura, o menu mobile e o painel de orçamento.
   useEffect(() => {
@@ -506,7 +512,7 @@ function Index() {
     <QuoteContext.Provider value={{ items, add, addCombo }}>
       <style>{capturedCSS + repairCSS + "\n.card-share-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.card-share{position:relative;z-index:4;display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:2px solid var(--ink);border-radius:12px;background:#e5e7eb;color:#4b5563;box-shadow:3px 3px 0 var(--ink);cursor:pointer;transition:transform .15s,box-shadow .15s}.card-share .icon{width:21px;height:21px}.card-share:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink);background:#d1d5db}.card-share:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}@media(max-width:480px){.card-share{flex-basis:40px;width:40px;height:40px}.card-share .icon{width:19px;height:19px}}.hero-catalog-cta{position:relative;display:inline-flex;align-items:center;justify-content:center}.hero-catalog-arrows{position:absolute;right:-76px;top:50%;width:72px;height:58px;transform:translateY(-50%);pointer-events:none;animation:heroCatalogCurve 1.35s ease-in-out infinite}.hero-catalog-arrows svg{width:100%;height:100%;overflow:visible}.hero-catalog-arrows path{fill:none;stroke:#ffd21f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(2px 2px 0 #1d2350)}@keyframes heroCatalogCurve{0%,100%{translate:0 2px;rotate:-4deg}50%{translate:-5px -3px;rotate:4deg}}@media(prefers-reduced-motion:reduce){.hero-catalog-arrows{animation:none}}@media(min-width:961px){.salon-feature-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.salon-feature-grid>.step:first-child{grid-column:1/-1;width:min(100%,420px);justify-self:center}}.hero__art{display:flex;flex-direction:column;gap:16px;aspect-ratio:auto!important;position:relative}.hero__art .hero__img--1{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:auto!important;transform:none!important;border-radius:22px;overflow:hidden}.hero__art .hero__img--1 img{width:100%;height:auto;aspect-ratio:auto;object-fit:contain;display:block}.hero-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:center}.hero-gallery__rating{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border:3px solid var(--ink);border-radius:999px;background:#fff;box-shadow:4px 4px 0 var(--green);color:var(--ink);font-size:.9rem;line-height:1.2;white-space:nowrap;min-height:58px}.hero-facebook{width:44px;height:44px;min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}.hero-facebook .icon{width:22px;height:22px}.header-facebook{white-space:nowrap}.hero-gallery__photo{width:100%;height:100%;min-height:110px;aspect-ratio:1;object-fit:cover;border:3px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--yellow);display:block}@media(max-width:640px){.hero-gallery{gap:8px}.hero-gallery__rating{padding:7px 5px;font-size:.68rem;gap:4px;min-height:48px;border-width:2px;white-space:normal}.hero-gallery__rating .icon{width:16px;height:16px;flex:none}.hero-gallery__photo{min-height:0;border-width:2px}}"} </style>
       {introVisible && (
-        <div className="malu-intro" role="status" aria-label="MALU Festas e Eventos">
+        <div className={`malu-intro${introStarted ? " is-playing" : ""}`} role="status" aria-label="MALU Festas e Eventos">
           <p className="malu-intro__welcome">MALU Festas e Eventos, temos tudo o que você precisa em um só lugar!</p>
           <button
             type="button"
