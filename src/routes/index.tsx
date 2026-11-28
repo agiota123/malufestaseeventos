@@ -226,7 +226,7 @@ export const Route = createFileRoute("/")({
 });
 
 
-type QuoteItem = { name: string; href: string; image: string; quantity: number; price?: number | null };
+type QuoteItem = { name: string; href: string; image: string; quantity: number; price?: number | null; details?: string };
 const QuoteContext = createContext<{
   items: QuoteItem[];
   add: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -295,7 +295,7 @@ function Index() {
   const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const cartWhatsAppMessage = [
     "Olá, MALU! Gostaria de solicitar um orçamento para os seguintes itens:",
-    ...items.map(item => `- ${item.name}`),
+    ...items.map(item => `- ${item.name}${item.details ? ` — ${item.details}` : ""}`),
     "",
     `Subtotal: ${formatCurrency(subtotal)}`,
     "",
@@ -371,11 +371,12 @@ function Index() {
     const name = link?.textContent?.trim() || heading?.textContent?.trim() || "";
     const href = link?.getAttribute("href") || "#aluguel-brinquedos";
     const imageSrc = image?.getAttribute("src") || "";
+    const details = Array.from(card?.querySelectorAll<HTMLElement>("p") || []).map(paragraph => paragraph.textContent?.trim() || "").find(text => /^Medida:/i.test(text));
     const priceText = card?.querySelector("strong")?.textContent || "";
     const priceMatch = priceText.match(/R\$\s*([\d.]+,\d{2})/);
     const price = priceMatch ? Number(priceMatch[1].replace(/\./g, "").replace(",", ".")) : null;
     if (!name || !imageSrc) return;
-    addItems([{ name, href, image: imageSrc, quantity: 1, price }]);
+    addItems([{ name, href, image: imageSrc, quantity: 1, price, ...(details ? { details } : {}) }]);
     returnFocus.current = event.currentTarget;
     setMobileOpen(false);
     setOpenMenu0(null);
@@ -713,7 +714,7 @@ function Index() {
         <div className="flex-1 [overflow-y:auto] [padding:18px_20px]" id="drawer-list">
           {items.length ? <ul className="cart-list">{items.map(item => <li className="cart-item" key={item.name}>
             <img src={item.image} alt="" width="64" height="64" />
-            <div><span className="cart-item__name">{item.name}</span><span className="cart-item__price">{typeof item.price === "number" ? `${formatCurrency(item.price)} / unidade` : "Preço sob consulta"}</span><strong className="cart-item__subtotal">{typeof item.price === "number" ? formatCurrency(item.price * item.quantity) : "A combinar"}</strong></div>
+            <div><span className="cart-item__name">{item.name}</span>{item.details && <span className="cart-item__price">{item.details}</span>}<span className="cart-item__price">{typeof item.price === "number" ? `${formatCurrency(item.price)} / unidade` : "Preço sob consulta"}</span><strong className="cart-item__subtotal">{typeof item.price === "number" ? formatCurrency(item.price * item.quantity) : "A combinar"}</strong></div>
             <div className="cart-item__ctrl"><span className="qty">
               <button type="button" onClick={() => changeQuantity(item.name, -1)} aria-label="Diminuir quantidade"><svg className="icon" aria-hidden="true"><use href="#i-minus" /></svg></button>
               <output aria-live="polite">{item.quantity}</output>
