@@ -248,7 +248,17 @@ function Index() {
   // A abertura é renderizada no HTML do servidor, mas só inicia as animações
   // depois da hidratação para evitar que o navegador execute a sequência duas vezes.
   useEffect(() => {
-    setIntroStarted(true);
+    let active = true;
+    const startIntro = () => {
+      if (active) setIntroStarted(true);
+    };
+    // Garante que a fonte da frase de abertura esteja pronta antes do primeiro frame.
+    document.fonts.ready
+      .then(() => document.fonts.load('800 30px "Baloo 2"'))
+      .then(startIntro, startIntro);
+    return () => {
+      active = false;
+    };
   }, []);
   useEffect(() => {
     if (!introVisible || !introStarted) return;
