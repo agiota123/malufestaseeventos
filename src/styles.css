@@ -632,3 +632,25 @@ button:active {
   letter-spacing: -.035em;
   line-height: 1.12;
 }
+
+
+/* Evita que o círculo decorativo do hero crie rolagem lateral no mobile durante a abertura. */
+@media (max-width: 860px) {
+  .hero--impacto {
+    overflow: hidden;
+    overflow: clip;
+    contain: paint;
+  }
+  .hero--impacto::before {
+    width: min(160vw, 900px);
+    height: min(160vw, 900px);
+    margin: 0;
+    left: 50%;
+    top: 70%;
+    transform: translate(-50%, -50%);
+  }
+}
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
