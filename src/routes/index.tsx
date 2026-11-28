@@ -475,6 +475,33 @@ function Index() {
     observer.observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, []);
+
+  // Links compartilhados apontam para IDs criados no cliente. Aguarda a tela
+  // de abertura terminar antes de rolar, para o bloqueio de scroll não cancelar o destino.
+  useEffect(() => {
+    if (introVisible || !window.location.hash.startsWith("#compartilhar-")) return;
+    const targetId = decodeURIComponent(window.location.hash.slice(1));
+    let frame = 0;
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      let node: HTMLElement | null = target;
+      while (node && node !== document.body) {
+        if (node.classList.contains("reveal")) node.classList.add("is-in");
+        node = node.parentElement;
+      }
+      frame = window.requestAnimationFrame(() => {
+        const header = document.querySelector<HTMLElement>(".site-header");
+        const offset = (header?.getBoundingClientRect().height || 0) + 16;
+        const top = target.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+      });
+    }, 120);
+    return () => {
+      window.clearTimeout(timer);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [introVisible]);
   return (
     <QuoteContext.Provider value={{ items, add, addCombo }}>
       <style>{capturedCSS + repairCSS + "\n.card-share-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.card-share{position:relative;z-index:4;display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:2px solid var(--ink);border-radius:12px;background:#e5e7eb;color:#4b5563;box-shadow:3px 3px 0 var(--ink);cursor:pointer;transition:transform .15s,box-shadow .15s}.card-share .icon{width:21px;height:21px}.card-share:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink);background:#d1d5db}.card-share:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}@media(max-width:480px){.card-share{flex-basis:40px;width:40px;height:40px}.card-share .icon{width:19px;height:19px}}.hero-catalog-cta{position:relative;display:inline-flex;align-items:center;justify-content:center}.hero-catalog-arrows{position:absolute;right:-76px;top:50%;width:72px;height:58px;transform:translateY(-50%);pointer-events:none;animation:heroCatalogCurve 1.35s ease-in-out infinite}.hero-catalog-arrows svg{width:100%;height:100%;overflow:visible}.hero-catalog-arrows path{fill:none;stroke:#ffd21f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(2px 2px 0 #1d2350)}@keyframes heroCatalogCurve{0%,100%{translate:0 2px;rotate:-4deg}50%{translate:-5px -3px;rotate:4deg}}@media(prefers-reduced-motion:reduce){.hero-catalog-arrows{animation:none}}@media(min-width:961px){.salon-feature-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.salon-feature-grid>.step:first-child{grid-column:1/-1;width:min(100%,420px);justify-self:center}}.hero__art{display:flex;flex-direction:column;gap:16px;aspect-ratio:auto!important;position:relative}.hero__art .hero__img--1{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:auto!important;transform:none!important;border-radius:22px;overflow:hidden}.hero__art .hero__img--1 img{width:100%;height:auto;aspect-ratio:auto;object-fit:contain;display:block}.hero-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:center}.hero-gallery__rating{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border:3px solid var(--ink);border-radius:999px;background:#fff;box-shadow:4px 4px 0 var(--green);color:var(--ink);font-size:.9rem;line-height:1.2;white-space:nowrap;min-height:58px}.hero-facebook{width:44px;height:44px;min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}.hero-facebook .icon{width:22px;height:22px}.header-facebook{white-space:nowrap}.hero-gallery__photo{width:100%;height:100%;min-height:110px;aspect-ratio:1;object-fit:cover;border:3px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--yellow);display:block}@media(max-width:640px){.hero-gallery{gap:8px}.hero-gallery__rating{padding:7px 5px;font-size:.68rem;gap:4px;min-height:48px;border-width:2px;white-space:normal}.hero-gallery__rating .icon{width:16px;height:16px;flex:none}.hero-gallery__photo{min-height:0;border-width:2px}}"} </style>
@@ -835,10 +862,7 @@ function useImportedLayout() {
           "main section:not(#aluguel-brinquedos) .highlight",
           "main section:not(#aluguel-brinquedos) .cta-band",
           "main section:not(#aluguel-brinquedos) .split > *",
-          "main section:not(#aluguel-brinquedos) .gallery > *",
-          "main section:not(#aluguel-brinquedos) .grid > *",
-          "main section:not(#aluguel-brinquedos) .wrap > .section-head",
-          "main section:not(#aluguel-brinquedos) > .wrap > div"
+          "main section:not(#aluguel-brinquedos) .gallery > *"
         ].join(", ")
       )
     );
@@ -851,10 +875,14 @@ function useImportedLayout() {
           observer.unobserve(entry.target);
         });
       }, { threshold: 0.12, rootMargin: "0px 0px -45px 0px" });
-      revealItems.forEach((item, index) => {
+      let animatedIndex = 0;
+      revealItems.forEach((item) => {
         item.classList.add("reveal");
-        item.classList.remove("is-in");
-        item.style.transitionDelay = `${(index % 4) * 85}ms`;
+        // Preserve itens já revelados no HTML: removê-los causava um flash
+        // antes de o IntersectionObserver adicioná-los novamente.
+        if (item.classList.contains("is-in")) return;
+        item.style.transitionDelay = `${(animatedIndex % 4) * 85}ms`;
+        animatedIndex += 1;
         revealObserver.observe(item);
       });
     } else {
