@@ -419,7 +419,7 @@ function Index() {
     const cardSelector = "main article, main .toy-card, main .combo, main .divulga-card, main .cat-card, main .step, main .stat, main .testimonial, main .highlight, main .contact-card, main .region, main .panel, main .qs, main .mini-review, main .side-card, main .notice";
     const addShareButtons = () => {
       document.querySelectorAll<HTMLElement>(cardSelector).forEach(card => {
-        if (card.querySelector(":scope > .card-share")) return;
+        if (card.querySelector(".card-share")) return;
         const heading = card.querySelector<HTMLElement>("h3, h2");
         if (!heading) return;
         const title = heading.querySelector("a")?.textContent?.trim() || heading.textContent?.trim() || "MALU Festas e Eventos";
