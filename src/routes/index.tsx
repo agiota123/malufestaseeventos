@@ -424,6 +424,13 @@ function Index() {
         const heading = card.querySelector<HTMLElement>("h3, h2");
         if (!heading) return;
         const title = heading.querySelector("a")?.textContent?.trim() || heading.textContent?.trim() || "MALU Festas e Eventos";
+        if (!card.id) {
+          const slug = title.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
+          let cardId = `compartilhar-${slug}`;
+          let suffix = 2;
+          while (document.getElementById(cardId)) cardId = `compartilhar-${slug}-${suffix++}`;
+          card.id = cardId;
+        }
         heading.classList.add("card-share-heading");
         const button = document.createElement("button");
         button.type = "button";
@@ -434,7 +441,9 @@ function Index() {
         button.addEventListener("click", async event => {
           event.preventDefault();
           event.stopPropagation();
-          const url = window.location.href;
+          const shareUrl = new URL(window.location.href);
+          shareUrl.hash = card.id;
+          const url = shareUrl.toString();
           const shareData = { title, text: `Confira ${title} no site da MALU Festas e Eventos!`, url };
           try {
             if (navigator.share) {
